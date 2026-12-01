@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Динамічна таблиця API ВНТУ — jQuery AJAX</title>
+    <!-- Підключаємо бібліотеку jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 30px 15px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            margin-top: 0;
+            text-align: center;
+            color: #4facfe;
+            font-size: 26px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 22px;
+        }
+        button {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .btn-refresh {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: #090a0f;
+        }
+        .btn-refresh:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 18px rgba(0, 242, 254, 0.4);
+        }
+        .btn-sort {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .btn-sort:hover {
+            background: rgba(79, 172, 254, 0.25);
+            border-color: #4facfe;
+        }
+        .btn-sort.active {
+            background: #1e88e5;
+            border-color: #64b5f6;
+        }
+        .status-bar {
+            text-align: center;
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 15px;
+            min-height: 20px;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(15, 23, 42, 0.7);
+        }
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        th {
+            background: rgba(30, 136, 229, 0.25);
+            color: #64b5f6;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(0, 242, 254, 0.15);
+            color: #00f2fe;
+            border: 1px solid rgba(0, 242, 254, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📊 Динамічна таблиця даних (API ВНТУ)</h1>
+    <p class="subtitle">Отримання даних з <code>http://lab.vntu.org/api-server/lab7.php</code> за допомогою бібліотеки <strong>jQuery</strong></p>
+
+    <div class="controls">
+        <!-- Пункт 2: HTML-елемент Button для оновлення даних таблиці -->
+        <button type="button" id="btnRefresh" class="btn-refresh">🔄 Оновити дані</button>
+
+        <!-- Пункт 3: Два типи сортування (за "name" та за "affiliation") -->
+        <button type="button" id="btnSortName" class="btn-sort" data-field="name">🔤 Сортувати за іменем (name)</button>
+        <button type="button" id="btnSortAffiliation" class="btn-sort" data-field="affiliation">🛡️ Сортувати за фракцією (affiliation)</button>
+    </div>
+
+    <div id="statusBar" class="status-bar">Завантаження даних із сервера...</div>
+
+    <div class="table-wrapper">
+        <table id="dataTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Ім'я (name)</th>
+                    <th>Фракція (affiliation)</th>
+                    <th>Додаткові дані</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr>
+                    <td colspan="4" style="text-align:center;">Очікування відповіді API...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    const API_URL = 'http://lab.vntu.org/api-server/lab7.php';
+    let charactersData = [];
+    let sortDirection = { name: true, affiliation: true }; // true = А->Я, false = Я->А
+
+    // Функція для малювання рядків таблиці
+    function renderTable(data) {
+        const $tbody = $('#tableBody');
+        $tbody.empty();
+
+        if (!Array.isArray(data) || data.length === 0) {
+            $tbody.append('<tr><td colspan="4" style="text-align:center;">Дані відсутні або порожній масив.</td></tr>');
+            return;
+        }
+
+        $.each(data, function(index, item) {
+            const name = item.name ?? '—';
+            const affiliation = item.affiliation ?? '—';
+
+            // Збираємо інші можливі поля об'єкта, якщо API повертає ще щось (наприклад rank, planet тощо)
+            let extraFields = [];
+            $.each(item, function(key, val) {
+                if (key !== 'name' && key !== 'affiliation' && val !== null && val !== '') {
+                    extraFields.push(`<strong>${key}:</strong> ${val}`);
+                }
+            });
+            const extraText = extraFields.length > 0 ? extraFields.join(' | ') : '—';
+
+            const row = `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${$('<div>').text(name).html()}</strong></td>
+                    <td><span class="badge">${$('<div>').text(affiliation).html()}</span></td>
+                    <td>${extraText}</td>
+                </tr>
+            `;
+            $tbody.append(row);
+        });
+    }
+
+    // Функція завантаження даних через jQuery AJAX
+    function fetchTableData() {
+        const $status = $('#statusBar');
+        const $btnRefresh = $('#btnRefresh');
+
+        $btnRefresh.prop('disabled', true).text('⏳ Завантаження...');
+        $status.text('Виконується AJAX-запит до API ВНТУ...');
+
+        $.ajax({
+            url: API_URL,
+            type: 'GET',
+            dataType: 'json',
+            cache: false,
+            success: function(response) {
+                // Деякі API повертають одразу масив [...], а деякі об'єкт { data: [...] }
+                charactersData = Array.isArray(response) ? response : (response.data || Object.values(response));
+                renderTable(charactersData);
+
+                const now = new Date().toLocaleTimeString('uk-UA');
+                $status.text(`✅ Дані успішно оновлено о ${now} (записів: ${charactersData.length})`);
+                $('.btn-sort').removeClass('active');
+            },
+            error: function() {
+                // Резервний запит через CORS-проксі, якщо сторінка відкрита по HTTPS або блокується CORS
+                const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(API_URL + '?t=' + Date.now());
+                $.getJSON(proxyUrl, function(response) {
+                    charactersData = Array.isArray(response) ? response : (response.data || Object.values(response));
+                    renderTable(charactersData);
+
+                    const now = new Date().toLocaleTimeString('uk-UA');
+                    $status.text(`✅ Дані успішно завантажено через проксі о ${now} (записів: ${charactersData.length})`);
+                    $('.btn-sort').removeClass('active');
+                }).fail(function() {
+                    $status.text('❌ Не вдалося отримати дані з http://lab.vntu.org/api-server/lab7.php (перевірте підключення або протокол HTTP).');
+                    $('#tableBody').html('<tr><td colspan="4" style="text-align:center; color:#ef5350;">Помилка завантаження даних із сервера API.</td></tr>');
+                });
+            },
+            complete: function() {
+                $btnRefresh.prop('disabled', false).text('🔄 Оновити дані');
+            }
+        });
+    }
+
+    // Функція сортування масиву об'єктів за вказаним полем ("name" або "affiliation")
+    function sortTableBy(field) {
+        if (charactersData.length === 0) return;
+
+        const isAsc = sortDirection[field];
+        charactersData.sort(function(a, b) {
+            const valA = (a[field] ?? '').toString().toLowerCase();
+            const valB = (b[field] ?? '').toString().toLowerCase();
+            return isAsc ? valA.localeCompare(valB, 'uk') : valB.localeCompare(valA, 'uk');
+        });
+
+        // Перемикаємо напрямок сортування для наступного кліку
+        sortDirection[field] = !isAsc;
+        renderTable(charactersData);
+
+        const arrow = isAsc ? '▲' : '▼';
+        $('#statusBar').text(`Відсортовано за полем "${field}" (${isAsc ? 'за зростанням' : 'за спаданням'})`);
+        $('.btn-sort').removeClass('active');
+        $(`[data-field="${field}"]`).addClass('active');
+    }
+
+    // Обробники кліків на кнопки
+    $('#btnRefresh').on('click', fetchTableData);
+    $('#btnSortName').on('click', function() { sortTableBy('name'); });
+    $('#btnSortAffiliation').on('click', function() { sortTableBy('affiliation'); });
+
+    // Автоматичне перше завантаження при відкритті сторінки
+    fetchTableData();
+});
+</script>
+
+</body>
+</html>
