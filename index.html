@@ -123,7 +123,7 @@
 
 <div class="container">
     <h1>📊 Динамічна таблиця даних (API ВНТУ)</h1>
-    <p class="subtitle">Отримання даних з <code>http://lab.vntu.org/api-server/lab7.php</code> за допомогою бібліотеки <strong>jQuery</strong></p>
+    <p class="subtitle">Отримання даних з <code>http://hp-api.onrender.com/api/characters</code> за допомогою бібліотеки <strong>jQuery</strong></p>
 
     <div class="controls">
         <!-- Пункт 2: HTML-елемент Button для оновлення даних таблиці -->
@@ -188,7 +188,7 @@ $(document).ready(function() {
                 <tr>
                     <td>${index + 1}</td>
                     <td><strong>${$('<div>').text(name).html()}</strong></td>
-                    <td><span class="badge">${$('<div>').text(affiliation).html()}</span></td>
+                    <td><span class="badge">${$('<div>').text(house).html()}</span></td>
                     <td>${extraText}</td>
                 </tr>
             `;
