@@ -157,7 +157,7 @@
 
 <script>
 $(document).ready(function() {
-    const API_URL = 'http://lab.vntu.org/api-server/lab7.php';
+    const API_URL = 'http://hp-api.onrender.com/api/characters';
     let charactersData = [];
     let sortDirection = { name: true, affiliation: true }; // true = А->Я, false = Я->А
 
@@ -173,7 +173,7 @@ $(document).ready(function() {
 
         $.each(data, function(index, item) {
             const name = item.name ?? '—';
-            const affiliation = item.affiliation ?? '—';
+            const house = item.house ?? '—';
 
             // Збираємо інші можливі поля об'єкта, якщо API повертає ще щось (наприклад rank, planet тощо)
             let extraFields = [];
