@@ -168,7 +168,7 @@ $(document).ready(function() {
         }
 
         // Беремо перші 25 записів, щоб уникнути виводу 400+ рядків
-        const visibleRows = data.slice(0, 25);
+        const visibleRows = data.slice(0, 100);
 
         $.each(visibleRows, function(index, item) {
             const name = item.name || '—';
